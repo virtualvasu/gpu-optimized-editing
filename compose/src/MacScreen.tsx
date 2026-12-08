@@ -69,7 +69,7 @@ const Lights: React.FC = () => (
 // A text swap in the footage (2026-12-09): a real name the recorder missed (an org label) is covered with a clean strip of the same
 // frame's background (`src`, a flat region nearby, stretched over `box`, so dimming by a dialog carries over), then the mock `text`
 // is drawn on it at `x`/`baseline` (clip pixels, 1920x1080). Not a blur: the screen still looks normal.
-export type Swap = { box: [number, number, number, number]; src: [number, number, number, number]; text?: string; x?: number; baseline?: number; size?: number; weight?: number; color?: string };
+export type Swap = { box: [number, number, number, number]; src: [number, number, number, number]; text?: string; x?: number; baseline?: number; size?: number; weight?: number; color?: string; from?: number; to?: number };   // from/to: clip seconds while it applies
 
 export const MacScreen: React.FC<{ dur: number; src: string; segs: Seg[]; zooms?: Zoom[]; overlays?: OverlaySpec[]; highlights?: Highlight[]; url?: string; dissolve?: number; swaps?: Swap[] }> =
   ({ dur, src, segs, zooms = [], overlays = [], highlights = [], url = TH.brand.url, dissolve = 0.28, swaps = [] }) => {
@@ -112,6 +112,9 @@ export const MacScreen: React.FC<{ dur: number; src: string; segs: Seg[]; zooms?
     const sw = interpolate(f, [0, sec(1.25)], [-35, 135], { ...clampOpts, easing: easeInOut });
     const swOp = interpolate(f, [0, sec(0.3), sec(1.0), sec(1.25)], [0, 1, 1, 0], clampOpts);
     const seg0 = segs.map((s, i) => (i === 0 ? { ...s, d: 0 } : { ...s, d: dissolve }));
+    // the clip time on screen now (for swaps limited to part of the clip)
+    const cur = segs.find((s) => t >= s.at && t < s.at + s.dur) ?? segs[segs.length - 1];
+    const clipT = cur ? (cur.freeze ? cur.from : cur.from + (t - cur.at) * (cur.rate || 1)) : 0;
     const footage = (key: string) => seg0.map((s, i) => {
       const r = s.rate || 1, d = s.d, at = s.at - d, du = s.dur + d;
       const op = d ? interpolate(f - sec(at), [0, sec(d)], [0, 1], clampOpts) : 1;
@@ -138,6 +141,7 @@ export const MacScreen: React.FC<{ dur: number; src: string; segs: Seg[]; zooms?
             <div style={{ position: 'absolute', left: 0, top: 0, width: MAC.w, height: MAC.h, transformOrigin: '0 0', transform: `translate(${tx}px, ${ty}px) scale(${z})`, filter: (MAC as any).footage || undefined }}>
               {footage('v')}
               {swaps.map((w, j) => {
+                if ((w.from !== undefined && clipT < w.from) || (w.to !== undefined && clipT >= w.to)) return null;
                 const [bx, by, bw, bh] = w.box, [sx, sy, sw0, sh0] = w.src, size = w.size ?? 16;
                 return (
                   <div key={'sw' + j} style={{ position: 'absolute', left: bx * S, top: by * S, width: bw * S, height: bh * S, overflow: 'hidden' }}>

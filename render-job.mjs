@@ -13,7 +13,7 @@ const HERE = path.dirname(fs.realpathSync(new URL(import.meta.url).pathname));
 const require = createRequire(path.join(HERE, 'compose', 'package.json'));
 
 /** renders job/ into outDir; returns the paths it wrote */
-export async function renderJob(jobDir, outDir, { concurrency = os.cpus().length, gl = null, frames = null, log = console.log, serveUrl = path.join(jobDir, 'bundle'), name = null, crf = 16, imageFormat = 'jpeg', x264Preset = null } = {}) {
+export async function renderJob(jobDir, outDir, { concurrency = os.cpus().length, gl = null, frames = null, log = console.log, serveUrl = path.join(jobDir, 'bundle'), name = null, crf = 16, imageFormat = 'jpeg', x264Preset = null, cacheMB = +(process.env.VEP_CACHE_MB || 1024) } = {}) {
   const { selectComposition, renderMedia } = require('@remotion/renderer');
   const job = { name: name ?? JSON.parse(fs.readFileSync(path.join(jobDir, 'job.json'), 'utf8')).name };
   const inputProps = JSON.parse(fs.readFileSync(path.join(jobDir, 'props.json'), 'utf8'));
@@ -22,10 +22,13 @@ export async function renderJob(jobDir, outDir, { concurrency = os.cpus().length
   const raw = path.join(outDir, `${job.name}-raw.mp4`), final = path.join(outDir, `${job.name}-FINAL.mp4`), srt = path.join(outDir, `${job.name}.srt`);
 
   const composition = await selectComposition({ serveUrl, id: 'Episode', inputProps, chromiumOptions });
-  log(`${job.name}: ${composition.durationInFrames} frames, concurrency ${concurrency}${gl ? ', gl ' + gl : ''}`);
+  log(`${job.name}: ${composition.durationInFrames} frames, concurrency ${concurrency}, video cache ${cacheMB} MB${gl ? ', gl ' + gl : ''}`);
   let last = -1;
   await renderMedia({
     serveUrl, composition, inputProps, chromiumOptions, concurrency, outputLocation: raw, overwrite: true,
+    // OffthreadVideo's frame cache otherwise sizes itself from the machine's total memory, not a memory-capped scope (2026-12-09: two
+    // OOM kills of a local render under the 6 GB cap); project video.json render.cacheMB or VEP_CACHE_MB changes it
+    offthreadVideoCacheSizeInBytes: cacheMB * 1024 * 1024,
     frameRange: frames, codec: 'h264', crf, pixelFormat: 'yuv420p', imageFormat, ...(imageFormat === 'jpeg' ? { jpegQuality: 95 } : {}), ...(x264Preset ? { x264Preset } : {}),
     onProgress: ({ progress }) => { const p = Math.floor(progress * 20); if (p !== last) { last = p; log(`  ${p * 5}%`); } },
   });

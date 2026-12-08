@@ -33,7 +33,22 @@ export const Thumb: React.FC<StoryProps> = ({ theme, storyboard: sb, clips }) =>
           <div style={{ height: win.bar * 0.6, background: `linear-gradient(180deg, ${win.titleBar[0]}, ${win.titleBar[1]})`, display: 'flex', alignItems: 'center', gap: 7, paddingLeft: 14 }}>
             {win.lights.map((c) => <div key={c} style={{ width: 10, height: 10, borderRadius: 99, background: c }} />)}
           </div>
-          <OffthreadVideo src={staticFile(`clips/${th.clip}.mp4`)} muted startFrom={sec(rv(th.v, info, th.clip))} style={{ width: ww, height: wh, objectFit: 'cover' }} />
+          <div style={{ position: 'relative', width: ww, height: wh }}>
+            <OffthreadVideo src={staticFile(`clips/${th.clip}.mp4`)} muted startFrom={sec(rv(th.v, info, th.clip))} style={{ width: ww, height: wh, objectFit: 'cover' }} />
+            {/* the same text swaps as the video (storyboard `swap`, per scene or top level), so a covered real name stays covered */}
+            {((sb.scenes.find((x) => x.type === 'screen' && x.clip === th.clip)?.swap ?? (sb as any).swap) || []).map((w: any, j: number) => {
+              const ct = rv(th.v, info, th.clip), k = ww / 1920, [bx, by, bw, bh] = w.box, [sx, sy, sw0, sh0] = w.src, sz = w.size ?? 16;
+              if ((w.from !== undefined && ct < w.from) || (w.to !== undefined && ct >= w.to)) return null;
+              return (
+                <div key={j} style={{ position: 'absolute', left: bx * k, top: by * k, width: bw * k, height: bh * k, overflow: 'hidden' }}>
+                  <div style={{ position: 'absolute', left: 0, top: 0, width: ww, height: wh, transformOrigin: '0 0', transform: `scale(${bw / sw0}, ${bh / sh0}) translate(${-sx * k}px, ${-sy * k}px)` }}>
+                    <OffthreadVideo src={staticFile(`clips/${th.clip}.mp4`)} muted startFrom={sec(ct)} style={{ width: ww, height: wh, objectFit: 'cover' }} />
+                  </div>
+                  {w.text && <div style={{ position: 'absolute', left: ((w.x ?? bx) - bx) * k, top: ((w.baseline ?? by + bh * 0.8) - by - sz * 0.864) * k, fontFamily: FONT, fontSize: sz * k, lineHeight: 1, fontWeight: w.weight ?? 600, color: w.color ?? '#2b2933', whiteSpace: 'nowrap' }}>{w.text}</div>}
+                </div>
+              );
+            })}
+          </div>
         </div>
       )}
     </AbsoluteFill>

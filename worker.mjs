@@ -45,9 +45,9 @@ async function bundleJob(jobDir, tmp) {
     publicDir: path.join(jobDir, 'public'), outDir: path.join(tmp, 'bundle'), enableCaching: false });
 }
 
-export async function render(jobDir, outDir, { concurrency, gl = null, frames = null, crf, imageFormat, x264Preset } = {}, tmp, log = console.log) {
+export async function render(jobDir, outDir, { concurrency, gl = null, frames = null, crf, imageFormat, x264Preset, cacheMB } = {}, tmp, log = console.log) {
   const serveUrl = await bundleJob(jobDir, tmp);
-  await renderJob(jobDir, outDir, { serveUrl, name: 'video', concurrency: concurrency || os.cpus().length, gl, frames, log, ...(crf != null ? { crf } : {}), ...(imageFormat ? { imageFormat } : {}), ...(x264Preset ? { x264Preset } : {}) });
+  await renderJob(jobDir, outDir, { serveUrl, name: 'video', concurrency: concurrency || os.cpus().length, gl, frames, log, ...(crf != null ? { crf } : {}), ...(imageFormat ? { imageFormat } : {}), ...(x264Preset ? { x264Preset } : {}), ...(cacheMB ? { cacheMB } : {}) });
 }
 
 export async function stills(jobDir, outDir, { frames = [], thumb = false, gl = null } = {}, tmp, log = console.log) {

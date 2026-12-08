@@ -115,7 +115,9 @@ deleted); `DELETE /jobs/<id>`. The token is the only protection: keep the port o
 
 ### Speed
 
-Remotion draws frames in headless Chrome, so CPU cores matter most (`--concurrency` defaults to all of them). A GPU can take the
+Remotion draws frames in headless Chrome, so CPU cores matter most (`--concurrency` defaults to all of them; a project's `video.json`
+`render.concurrency` and `render.cacheMB` (OffthreadVideo frame cache, default 1024, or `VEP_CACHE_MB`) set them for a memory-capped
+laptop render: 3 and 512 fit a 6 GB cap, all cores did not). A GPU can take the
 drawing (`--gl angle-egl` or `angle` on Linux with NVIDIA, or `worker_gl` in `.env`); test a `--frames 0-300` slice with and
 without it. Encoding stays x264 (CRF 16) for identical output. `render-job.mjs` is the render step itself (bundle + props in,
 FINAL out), used by `worker.mjs`.

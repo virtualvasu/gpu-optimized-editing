@@ -415,7 +415,7 @@ const commands = {
     const frames = opt('--frames'), gl = opt('--gl') || (WORKER && ENV.worker_gl) || null;
     const job = await pack(P, E), tmp = path.join(E.art, '.render');
     const files = ['public', 'props.json', 'captions.srt', ...(fs.existsSync(path.join(job, 'scenes')) ? ['scenes'] : [])];
-    await heavy('render', job, files, tmp, { ...(P.cfg.render || {}), concurrency: opt('--concurrency') ? +opt('--concurrency') : undefined, gl, frames: frames ? frames.split('-').map(Number) : null });
+    await heavy('render', job, files, tmp, { ...(P.cfg.render || {}), concurrency: opt('--concurrency') ? +opt('--concurrency') : P.cfg.render?.concurrency, gl, frames: frames ? frames.split('-').map(Number) : null });
     const out = frames ? path.join(E.art, 'test-slice') : E.out;   // a slice never replaces a FINAL
     take(tmp, 'video-FINAL.mp4', path.join(out, `${E.name}-FINAL.mp4`));
     take(tmp, 'video.srt', path.join(out, `${E.name}.srt`));

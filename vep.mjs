@@ -101,6 +101,8 @@ function loadTheme(file) {
   return merge(base, t);
 }
 const projectTheme = (P) => loadTheme(path.resolve(P.dir, P.cfg.theme || 'theme/theme.json'));
+/** an episode's theme: its storyboard's `theme` (a path in the project) when set, else the project's; lets a new look be opt-in per episode */
+const episodeTheme = (P, E) => { const sb = path.join(E.dir, 'storyboard.json'), t = fs.existsSync(sb) ? readJSON(sb).theme : null; return t ? loadTheme(path.resolve(P.dir, t)) : projectTheme(P); };
 
 /** a file in the render's public folder: a hard link (free, same disk; Remotion's file server does not follow symlinks), else a copy */
 const place = (src, dst) => { fs.mkdirSync(path.dirname(dst), { recursive: true }); try { fs.linkSync(src, dst); } catch { fs.copyFileSync(src, dst); } };
@@ -132,7 +134,7 @@ const scenesEnv = (P) => { const f = path.join(scenesDir(P), 'index.tsx'); retur
 
 /** Remotion Studio on this machine: props + a hard-linked public folder */
 function remotion(P, E, args) {
-  const { pub, theme } = buildPublic(E, projectTheme(P));
+  const { pub, theme } = buildPublic(E, episodeTheme(P, E));
   const props = path.join(E.art, 'props.json');
   fs.writeFileSync(props, JSON.stringify({ theme, ...renderInputs(P, E) }));
   run('npx', ['remotion', ...args, `--props=${props}`, `--public-dir=${pub}`], { cwd: COMPOSE, env: scenesEnv(P) });
@@ -144,7 +146,7 @@ async function pack(P, E) {
   const job = path.join(E.art, 'job');
   fs.rmSync(job, { recursive: true, force: true });
   fs.mkdirSync(job, { recursive: true });
-  const { theme } = buildPublic(E, projectTheme(P), path.join(job, 'public'));
+  const { theme } = buildPublic(E, episodeTheme(P, E), path.join(job, 'public'));
   fs.writeFileSync(path.join(job, 'props.json'), JSON.stringify({ theme, ...renderInputs(P, E) }));
   fs.writeFileSync(path.join(job, 'captions.srt'), srt(await timeline(P, E)));
   if (fs.existsSync(path.join(scenesDir(P), 'index.tsx'))) fs.cpSync(scenesDir(P), path.join(job, 'scenes'), { recursive: true, filter: (s) => !s.includes('node_modules') });
@@ -359,7 +361,7 @@ const commands = {
     run('python3', [path.join(COMPOSE, 'tools/split_block.py'), path.join(E.dir, 'narration.json'), path.join(E.art, 'voice'), block, ...phrases]);
   },
   async prep(P, ep) {
-    const E = findEpisode(P, ep), win = projectTheme(P).window, src = path.join(E.dir, 'clips'), out = path.join(E.art, 'scaled');
+    const E = findEpisode(P, ep), win = episodeTheme(P, E).window, src = path.join(E.dir, 'clips'), out = path.join(E.art, 'scaled');
     const clips = fs.existsSync(src) ? fs.readdirSync(src).filter((x) => /^\d.*\.mp4$/.test(x)).sort() : [];
     if (!clips.length) die(`no clips in ${src} (NN-name.mp4, optional NN-name.actions.json marks)`);
     const tmp = path.join(E.art, '.scale');

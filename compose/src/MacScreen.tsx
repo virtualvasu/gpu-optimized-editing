@@ -75,7 +75,14 @@ export const MacScreen: React.FC<{ dur: number; src: string; segs: Seg[]; zooms?
     const outP = interpolate(f, [dur - sec(0.85), dur], [0, 1], { ...clampOpts, easing: easeInOut });
     const scale = (1.07 - 0.07 * inP) * (1 - 0.1 * outP);
     const filmLook = TH.look === 'film';
-    const wrap: React.CSSProperties = filmLook ? {
+    // window.full (owner 2026-12-08): the window fills the frame; its dark chrome surrounds the 16:9 footage (bar above, side and bottom margins)
+    const full = !!(MAC as any).full;
+    const FX = full ? (1920 - MAC.w) / 2 : 0;
+    const wrapFull: React.CSSProperties = {
+      position: 'absolute', left: 0, top: 0, width: 1920, height: 1080, background: MAC.titleBar[1],
+      opacity: inP * (1 - outP), transform: `translateY(${(1 - inP) * 26 - outP * 24}px) scale(${scale})`, filter: (1 - inP) * 14 + outP * 12 > 0.05 ? `blur(${(1 - inP) * 14 + outP * 12}px)` : 'none',
+    };
+    const wrap: React.CSSProperties = full ? wrapFull : filmLook ? {
       // the dark film's window: rises from below with a little tilt, a soft purple glow under it, a hairline edge
       position: 'absolute', left: MAC.x, top: MAC.y, width: MAC.w, height: MAC.h + MAC.bar, borderRadius: MAC.radius, transformOrigin: '50% 100%',
       opacity: inP * (1 - outP), transform: `perspective(1800px) translateY(${(1 - inP) * 110 - outP * 20}px) rotateX(${(1 - inP) * 14}deg) scale(${(0.95 + 0.05 * inP) * (1 - 0.03 * outP)})`,
@@ -103,17 +110,17 @@ export const MacScreen: React.FC<{ dur: number; src: string; segs: Seg[]; zooms?
 
     return (
       <div style={wrap}>
-        <div style={{ position: 'absolute', inset: 0, borderRadius: MAC.radius, overflow: 'hidden', background: '#fff' }}>
+        <div style={{ position: 'absolute', inset: 0, borderRadius: full ? 0 : MAC.radius, overflow: 'hidden', background: full ? MAC.titleBar[1] : '#fff' }}>
           {/* title bar */}
-          <div style={{ position: 'absolute', left: 0, top: 0, width: MAC.w, height: MAC.bar, background: `linear-gradient(180deg, ${MAC.titleBar[0]}, ${MAC.titleBar[1]})`, borderBottom: '1px solid rgba(255,255,255,.08)', display: 'flex', alignItems: 'center', paddingLeft: 20 }}>
+          <div style={{ position: 'absolute', left: 0, top: 0, width: full ? 1920 : MAC.w, height: MAC.bar, background: `linear-gradient(180deg, ${MAC.titleBar[0]}, ${MAC.titleBar[1]})`, borderBottom: '1px solid rgba(255,255,255,.08)', display: 'flex', alignItems: 'center', paddingLeft: 20 }}>
             <Lights />
             <div style={{ position: 'absolute', left: '50%', top: 9, transform: 'translateX(-50%)', width: 520, height: 28, borderRadius: 14, background: MAC.urlPill, border: '1px solid rgba(255,255,255,.06)', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8, fontFamily: FONT, fontSize: 15, fontWeight: 500, color: C.muted }}>
               <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke={C.muted} strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round"><rect x="4" y="11" width="16" height="10" rx="2" /><path d="M8 11V7a4 4 0 0 1 8 0v4" /></svg>{url}
             </div>
           </div>
           {/* recording */}
-          <div style={{ position: 'absolute', left: 0, top: MAC.bar, width: MAC.w, height: MAC.h, overflow: 'hidden' }}>
-            <div style={{ position: 'absolute', left: 0, top: 0, width: MAC.w, height: MAC.h, transformOrigin: '0 0', transform: `translate(${tx}px, ${ty}px) scale(${z})` }}>
+          <div style={{ position: 'absolute', left: FX, top: MAC.bar, width: MAC.w, height: MAC.h, overflow: 'hidden', borderRadius: full ? 10 : 0, background: '#fff' }}>
+            <div style={{ position: 'absolute', left: 0, top: 0, width: MAC.w, height: MAC.h, transformOrigin: '0 0', transform: `translate(${tx}px, ${ty}px) scale(${z})`, filter: (MAC as any).footage || undefined }}>
               {seg0.map((s, i) => {
                 const r = s.rate || 1, d = s.d, at = s.at - d, du = s.dur + d;
                 const op = d ? interpolate(f - sec(at), [0, sec(d)], [0, 1], clampOpts) : 1;

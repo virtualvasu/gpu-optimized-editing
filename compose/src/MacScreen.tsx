@@ -66,8 +66,13 @@ const Lights: React.FC = () => (
   </div>
 );
 
-export const MacScreen: React.FC<{ dur: number; src: string; segs: Seg[]; zooms?: Zoom[]; overlays?: OverlaySpec[]; highlights?: Highlight[]; url?: string; dissolve?: number }> =
-  ({ dur, src, segs, zooms = [], overlays = [], highlights = [], url = TH.brand.url, dissolve = 0.28 }) => {
+// A text swap in the footage (2026-12-09): a real name the recorder missed (an org label) is covered with a clean strip of the same
+// frame's background (`src`, a flat region nearby, stretched over `box`, so dimming by a dialog carries over), then the mock `text`
+// is drawn on it at `x`/`baseline` (clip pixels, 1920x1080). Not a blur: the screen still looks normal.
+export type Swap = { box: [number, number, number, number]; src: [number, number, number, number]; text?: string; x?: number; baseline?: number; size?: number; weight?: number; color?: string };
+
+export const MacScreen: React.FC<{ dur: number; src: string; segs: Seg[]; zooms?: Zoom[]; overlays?: OverlaySpec[]; highlights?: Highlight[]; url?: string; dissolve?: number; swaps?: Swap[] }> =
+  ({ dur, src, segs, zooms = [], overlays = [], highlights = [], url = TH.brand.url, dissolve = 0.28, swaps = [] }) => {
     const MAC = TH.window, S = MAC.w / 1920;
     const f = useCurrentFrame();
     const t = f / FPS;
@@ -107,6 +112,16 @@ export const MacScreen: React.FC<{ dur: number; src: string; segs: Seg[]; zooms?
     const sw = interpolate(f, [0, sec(1.25)], [-35, 135], { ...clampOpts, easing: easeInOut });
     const swOp = interpolate(f, [0, sec(0.3), sec(1.0), sec(1.25)], [0, 1, 1, 0], clampOpts);
     const seg0 = segs.map((s, i) => (i === 0 ? { ...s, d: 0 } : { ...s, d: dissolve }));
+    const footage = (key: string) => seg0.map((s, i) => {
+      const r = s.rate || 1, d = s.d, at = s.at - d, du = s.dur + d;
+      const op = d ? interpolate(f - sec(at), [0, sec(d)], [0, 1], clampOpts) : 1;
+      const vid = <OffthreadVideo src={staticFile(src)} muted transparent startFrom={Math.max(0, sec(s.from - d * r))} playbackRate={r} style={{ width: MAC.w, height: MAC.h, objectFit: 'cover' }} />;
+      return (
+        <Sequence key={key + i} from={sec(at)} durationInFrames={Math.max(1, sec(du))} layout="none">
+          <div style={{ position: 'absolute', inset: 0, opacity: op }}>{s.freeze ? <Freeze frame={0}>{vid}</Freeze> : vid}</div>
+        </Sequence>
+      );
+    });
 
     return (
       <div style={wrap}>
@@ -121,14 +136,14 @@ export const MacScreen: React.FC<{ dur: number; src: string; segs: Seg[]; zooms?
           {/* recording */}
           <div style={{ position: 'absolute', left: FX, top: MAC.bar, width: MAC.w, height: MAC.h, overflow: 'hidden', borderRadius: full ? 10 : 0, background: '#fff' }}>
             <div style={{ position: 'absolute', left: 0, top: 0, width: MAC.w, height: MAC.h, transformOrigin: '0 0', transform: `translate(${tx}px, ${ty}px) scale(${z})`, filter: (MAC as any).footage || undefined }}>
-              {seg0.map((s, i) => {
-                const r = s.rate || 1, d = s.d, at = s.at - d, du = s.dur + d;
-                const op = d ? interpolate(f - sec(at), [0, sec(d)], [0, 1], clampOpts) : 1;
-                const vid = <OffthreadVideo src={staticFile(src)} muted transparent startFrom={Math.max(0, sec(s.from - d * r))} playbackRate={r} style={{ width: MAC.w, height: MAC.h, objectFit: 'cover' }} />;
+              {footage('v')}
+              {swaps.map((w, j) => {
+                const [bx, by, bw, bh] = w.box, [sx, sy, sw0, sh0] = w.src, size = w.size ?? 16;
                 return (
-                  <Sequence key={i} from={sec(at)} durationInFrames={Math.max(1, sec(du))} layout="none">
-                    <div style={{ position: 'absolute', inset: 0, opacity: op }}>{s.freeze ? <Freeze frame={0}>{vid}</Freeze> : vid}</div>
-                  </Sequence>
+                  <div key={'sw' + j} style={{ position: 'absolute', left: bx * S, top: by * S, width: bw * S, height: bh * S, overflow: 'hidden' }}>
+                    <div style={{ position: 'absolute', left: 0, top: 0, width: MAC.w, height: MAC.h, transformOrigin: '0 0', transform: `scale(${bw / sw0}, ${bh / sh0}) translate(${-sx * S}px, ${-sy * S}px)` }}>{footage('s' + j + '_')}</div>
+                    {w.text && <div style={{ position: 'absolute', left: ((w.x ?? bx) - bx) * S, top: ((w.baseline ?? by + bh * 0.8) - by - size * 0.864) * S, fontFamily: FONT, fontSize: size * S, lineHeight: 1, fontWeight: w.weight ?? 600, color: w.color ?? '#2b2933', whiteSpace: 'nowrap' }}>{w.text}</div>}
+                  </div>
                 );
               })}
             </div>

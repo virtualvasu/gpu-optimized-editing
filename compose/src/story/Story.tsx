@@ -42,7 +42,7 @@ export const Story: React.FC<StoryProps> = ({ theme, storyboard: sb, blocks, cli
         const d = sec(sc.len);
         if (sc.type === 'title') return seq(sc, <TitleScene dur={d} eyebrow={sc.eyebrow} line1={sc.line1} line2={sc.line2} />);
         if (sc.type === 'section') return seq(sc, <SectionScene dur={d} num={String(sc.chapter + 1).padStart(2, '0')} title={sc.title} tagline={sc.tagline ?? ''} index={sc.chapter} labels={sb.labels} />);
-        if (sc.type === 'screen') { const p = prepped[i]!; return seq(sc, <MacScreen dur={d} src={`clips/${sc.clip}.mp4`} segs={sc.segs!} zooms={p.zooms} overlays={p.overlays} highlights={p.highlights} url={sc.url} />); }
+        if (sc.type === 'screen') { const p = prepped[i]!; return seq(sc, <MacScreen dur={d} src={`clips/${sc.clip}.mp4`} segs={sc.segs!} zooms={p.zooms} overlays={p.overlays} highlights={p.highlights} url={sc.url} swaps={sc.swap ?? (sb as any).swap} />); }
         if (sc.type === 'recap') return seq(sc, <RecapScene dur={d} items={sc.items.map((it: any) => ({ at: at(BLOCKS, sc, it.b, it.w), title: it.title, sub: it.sub }))} cta={{ at: at(BLOCKS, sc, sc.cta.b, sc.cta.w), text: sc.cta.text }} />);
         if (sc.type === 'end') return seq(sc, <EndScene dur={d} line1={sc.line1} line2={sc.line2} cta={sc.cta} card={sc.card === true ? TH.endCard : sc.card} />);
         const Custom = CUSTOM[sc.type];

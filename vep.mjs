@@ -231,7 +231,7 @@ async function timeline(P, E) {
         r.OV.push({ scene: sc.id, head: o.head, at: sc.start + o.at, dur: o.dur, text: said(o.at), lines: (o.lines || []).map((l) => ({ text: l.text, at: l.at != null ? sc.start + l.at : null, said: l.at != null ? said(l.at) : '' })) });
       }
       sc.hl?.forEach((h, i) => {
-        (r.BX = r.BX || []).push({ scene: sc.id, label: i, clip: sc.clip, at: sc.start + hs[i].at, clipT: m.clipTime(sc.segs, hs[i].at), markT: (() => { const raw = storyboard.scenes.find((q) => q.id === sc.id)?.hl?.[i]; const f = raw?.focus; return f != null ? (clips[sc.clip]?.marks?.[f] ?? null) : (h.v ?? null); })(), box: hs[i].box });
+        (r.BX = r.BX || []).push({ scene: sc.id, label: i, clip: sc.clip, at: sc.start + hs[i].at, clipT: m.clipTime(sc.segs, hs[i].at), dur: hs[i].dur, clipTEnd: m.clipTime(sc.segs, hs[i].at + hs[i].dur - 0.04), trace: Array.from({ length: Math.ceil(hs[i].dur / 0.1) }, (_, k) => [+(k * 0.1).toFixed(2), m.clipTime(sc.segs, hs[i].at + k * 0.1)]), markT: (() => { const raw = storyboard.scenes.find((q) => q.id === sc.id)?.hl?.[i]; const f = raw?.focus; return f != null ? (clips[sc.clip]?.marks?.[f] ?? null) : (h.v ?? null); })(), box: hs[i].box });
         const a = hs[i].at, ph = [...sc.phrases].filter((q) => q.A <= a + 0.05).pop();   // the sentence being spoken when the box lands
         const words = ph ? r.BLOCKS[ph.b].words.filter((w) => w.s >= ph.a0 - 0.06 && w.s < ph.a1 + 0.06) : [];
         const heard = words.filter((w) => ph.A + (w.s - ph.a0) <= a + 0.05).length;

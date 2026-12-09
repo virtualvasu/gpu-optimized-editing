@@ -76,7 +76,8 @@ export const MacScreen: React.FC<{ dur: number; src: string; segs: Seg[]; zooms?
     const MAC = TH.window, S = MAC.w / 1920;
     const f = useCurrentFrame();
     const t = f / FPS;
-    const inP = interpolate(f, [0, sec(1.0)], [0, 1], { ...clampOpts, easing: easeOut });
+    // motion.still themes open the window out of a tile that already shows this footage: a short, settling entrance (no 1 s blur)
+    const inP = interpolate(f, [0, sec((TH as any).motion?.still ? 0.4 : 1.0)], [0, 1], { ...clampOpts, easing: easeOut });
     const outP = interpolate(f, [dur - sec(0.85), dur], [0, 1], { ...clampOpts, easing: easeInOut });
     const scale = (1.07 - 0.07 * inP) * (1 - 0.1 * outP);
     const filmLook = TH.look === 'film';

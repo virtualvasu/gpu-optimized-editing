@@ -50,7 +50,7 @@ export const Story: React.FC<StoryProps> = ({ theme, storyboard: sb, blocks, cli
         const cues: Record<string, number> = {};
         for (const k of Object.keys(sc.cues || {})) { const [b, w, n] = sc.cues[k]; cues[k] = at(BLOCKS, sc, b, w, n ?? 0); }
         // `scene` = this scene's own storyboard entry, so a project scene can be data-driven (graph, problem, stats) instead of baked in
-        return seq(sc, <Custom dur={d} scene={sc} prev={TIMELINE[i - 1]?.type} next={TIMELINE[i + 1]?.type} {...cues} />);
+        return seq(sc, <Custom dur={d} scene={sc} prev={TIMELINE[i - 1]?.type} next={TIMELINE[i + 1]?.type} nextScene={TIMELINE[i + 1]} {...cues} />);
       })}
       {TH.look !== 'film' && <Chrome intervals={chrome} total={TOTAL} labels={sb.labels} />}
       {TH.look !== 'film' && <Captions chunks={chunks} light={(t) => TIMELINE.some((sc) => (CUSTOM as any)[sc.type]?.lightGround?.(sc) && t >= sc.start + 0.35 && t < sc.start + sc.len - 0.35)} />}

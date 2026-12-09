@@ -105,7 +105,9 @@ export const MacScreen: React.FC<{ dur: number; src: string; segs: Seg[]; zooms?
       if (!n) { z = k.z; fx = k.fx; fy = k.fy; break; }
       if (t >= k.t && t < n.t) { const p = easeInOut((t - k.t) / (n.t - k.t)); z = k.z + (n.z - k.z) * p; fx = k.fx + (n.fx - k.fx) * p; fy = k.fy + (n.fy - k.fy) * p; break; }
     }
-    z *= 1 + 0.012 * (t / (dur / FPS));
+    // the slow push (1.2 % over the scene) moves held frames by sub-pixels, so the portal text shimmers ("boiling", owner
+    // 2026-12-09): a theme with motion.still = true (theme-motion.json) keeps the footage at scale 1, byte-still on a hold
+    if (!(TH as any).motion?.still) z *= 1 + 0.012 * (t / (dur / FPS));
     const cx = fx * S, cy = fy * S;
     const tx = clamp(MAC.w / 2 - cx * z, MAC.w - MAC.w * z, 0), ty = clamp(MAC.h / 2 - cy * z, MAC.h - MAC.h * z, 0);
 

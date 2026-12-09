@@ -152,6 +152,7 @@ theme.json>"` and override only some keys (objects merge, lists replace). Asset 
 | `endCard` | `tagline` + `accent` (gradient second line) + `url` button, shown when the storyboard's end scene has `"card": true` |
 | `labels.recap` | the small heading over the recap scene |
 | `window` | the macOS window around recordings: position `x`,`y`, content size `w`×`h` (clips are scaled to it), title `bar` height, `radius`, `titleBar` gradient, `urlPill` colour, traffic `lights`; `full: true` = the window fills the 1920×1080 frame (dark chrome round the footage, footage centred under the bar); `footage` = a CSS filter on the footage only (e.g. `brightness(0.88) contrast(0.96)`) |
+| `motion` | `still: true` = no idle movement on holds: series motion scenes drop their drift/push, and screen footage drops the slow 1.2 % push (held frames stay byte-still, text never shimmers; owner 2026-12-09 "no boiling") |
 | `captions` | word-synced caption `size`, `top` (px from the top), `width` |
 | `highlight` | optional. `style`: `"spotlight"` (default: dim the screen, violet frame) or `"ring"` (coloured frame + optional label pill, no dimming); `dim` (0 to 1, ring style, default 0); `sound` + `soundVolume`: play `assets.tick` as each box appears; `tones`: `{ name: colour key or #RRGGBB }` so storyboards say `"tone": "problem"` |
 | `audio` | volumes: `music` bed, `duck` (how far music drops under the voice, 0 to 1), `sting`, `transition` (scene changes), `endTransition` |

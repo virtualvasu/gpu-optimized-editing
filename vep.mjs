@@ -31,7 +31,7 @@ function engineRev(root) {
 }
 const ARGV = process.argv.slice(2);
 const takeFlag = (k, withValue) => { const i = ARGV.indexOf(k); if (i < 0) return undefined; return withValue ? ARGV.splice(i, 2)[1] : (ARGV.splice(i, 1), true); };
-const LOCAL = takeFlag('--local'), ON = takeFlag('--on', true);
+const LOCAL = takeFlag('--local') || process.env.VEP_LOCAL === '1', ON = takeFlag('--on', true);  // VEP_LOCAL=1: no render machine (gone 2026-12-07)
 const WORKER = LOCAL ? null : (ON || process.env.VEP_WORKER || ENV.worker || null);
 const WORKER_TOKEN = process.env.VEP_WORKER_TOKEN || ENV.worker_token;
 

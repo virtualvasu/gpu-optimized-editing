@@ -8,7 +8,7 @@ the picture fight over timing (the voice stops, or the picture races). So for ev
     held between 1x and 2x (a scene may raise the cap with `maxSpeed`, never above 3x; keep option-heavy screens at 1.5x or less): slower footage is held on its last frame while the sentence finishes, faster footage runs at 5x and the
     NEXT sentence waits until the picture has shown it (pacing "voice": a short gap, then the next sentence);
   - callouts and highlights tied to a recorded mark (`focus`) are never shown before that mark is on screen; with words (b + w) they land when the narrator says them.
-Needs `"pacing": "calm"` (or "voice") in the storyboard (this tool sets "calm": the sentence is spoken while the picture rests, then the step plays silently). Safe to run again."""
+Needs `"pacing": "calm"` (or "voice") in the storyboard (this tool sets "calm" unless the storyboard already says "voice" or "calm": the sentence is spoken while the picture rests, then the step plays silently). Safe to run again."""
 import json, re, sys
 
 MAXR = 2.0   # relaxed pace (owner, 2026-10-20): the picture never runs faster than 2x by default, 3x at most (a scene's maxSpeed is capped at 3)
@@ -65,10 +65,11 @@ def main(sb_path, blocks_path, clips_path):
             if o.get('kind') == 'callout' and o.get('focus'):      # timed by its mark (what is on screen), not by a word
                 # a callout keeps the words it is tied to (b + w, also per line): it lands when the narrator reaches what it explains
                 o['lines'] = [l if isinstance(l, dict) and ('b' in l or 'v' in l) else (l['text'] if isinstance(l, dict) else l) for l in o.get('lines', [])]
-    sb['pacing'] = 'calm'   # sentence on a still picture, then the step silently (owner, 2026-10-20)
+    if sb.get('pacing') not in ('calm', 'voice'):   # keep an explicit choice (2026-11-29: ep50/51 use "voice", voice over moving footage)
+        sb['pacing'] = 'calm'   # default: sentence on a still picture, then the step silently (owner, 2026-10-20)
     json.dump(sb, open(sb_path, 'w'), indent=1)
     n = sum(len(sc['beats']) for sc in sb['scenes'] if sc.get('type') == 'screen')
-    print(f'{n} sentence cues in {sum(1 for sc in sb["scenes"] if sc.get("type") == "screen")} screen scenes (pacing: voice)')
+    print(f'{n} sentence cues in {sum(1 for sc in sb["scenes"] if sc.get("type") == "screen")} screen scenes (pacing: {sb["pacing"]})')
 
 if __name__ == '__main__':
     if len(sys.argv) != 4: raise SystemExit(__doc__)

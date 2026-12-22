@@ -1,8 +1,7 @@
 # video-editing-pipeline
 
 Turns recorded screen clips + a narration script + a storyboard into a finished, branded, voiced video, a caption file and a
-thumbnail. It knows nothing about any topic: the look, the voice and the content come from a **project folder**. Two projects
-use it today: `~/Desktop/phinite/50-video-series/` and `~/Desktop/phinite/pocs/video/`.
+thumbnail. It knows nothing about any topic: the look, the voice and the content come from a **project folder**.
 
 ```
 project folder (your details)             this engine (code + everything generated)
